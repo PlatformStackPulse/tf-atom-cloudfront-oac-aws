@@ -3,9 +3,35 @@
 [![CI](https://github.com/PlatformStackPulse/tf-atom-cloudfront-oac-aws/actions/workflows/ci.yml/badge.svg)](https://github.com/PlatformStackPulse/tf-atom-cloudfront-oac-aws/actions/workflows/ci.yml)
 ![Terraform](https://img.shields.io/badge/terraform-%3E%3D1.6.0-blueviolet)
 
-## Purpose
+Terraform atom that provisions an AWS CloudFront Origin Access Control (OAC) so CloudFront can securely reach a private origin (S3, MediaStore, Lambda, or MediaPackage v2) with SigV4-signed requests — replacing the legacy Origin Access Identity (OAI).
 
-Terraform atom: AWS CloudFront Origin Access Control - secures S3 origin access.
+## Features
+
+- Creates a single `aws_cloudfront_origin_access_control` resource, named from the [tf-label](https://github.com/PlatformStackPulse/tf-label) `id` (e.g. `eg-test-thing`).
+- Supports all origin types: `s3`, `mediastore`, `lambda`, `mediapackagev2` (validated input).
+- Configurable `signing_behavior` (`always`, `never`, `no-override`) with `sigv4` signing protocol.
+- Optional free-form `description`.
+- Fully gated by tf-label `enabled` — set `enabled = false` to create no resources.
+- Exposes the OAC `id` and `etag` for wiring into a CloudFront distribution and the origin bucket policy.
+
+## Usage
+
+```hcl
+module "cloudfront_oac" {
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-cloudfront-oac-aws.git?ref=v1.0.0"
+
+  namespace = "eg"
+  stage     = "test"
+  name      = "thing"
+
+  origin_type      = "s3"
+  signing_behavior = "always"
+  description      = "OAC for eg-test-thing S3 origin"
+}
+
+# Wire the OAC id into your CloudFront distribution origin:
+#   origin_access_control_id = module.cloudfront_oac.id
+```
 
 ## Module Documentation
 
@@ -68,3 +94,19 @@ Terraform atom: AWS CloudFront Origin Access Control - secures S3 origin access.
 | <a name="output_etag"></a> [etag](#output\_etag) | Current version of the OAC |
 | <a name="output_id"></a> [id](#output\_id) | ID of the Origin Access Control |
 <!-- END_TF_DOCS -->
+
+## Tests
+
+Unit tests use a mock AWS provider (no credentials, no cost) and assert on plan-known
+values only — the tf-label `id`, resource count, input pass-throughs, and the
+`enabled`/`id` outputs.
+
+```bash
+terraform init -backend=false
+terraform test -test-directory=tests/unit -verbose
+# or:
+make test-unit
+```
+
+- `tests/unit/main_test.tftest.hcl` — mock-provider unit tests (`creates_when_enabled`, `disabled_creates_nothing`).
+- `tests/integration/main_test.tftest.hcl` — real-AWS integration scaffold (opt-in, requires credentials).
