@@ -24,7 +24,7 @@ Terraform atom that provisions an AWS CloudFront Origin Access Control (OAC) so 
 
 ```hcl
 module "cloudfront_oac" {
-  source = "git::https://github.com/PlatformStackPulse/tf-atom-cloudfront-oac-aws.git?ref=v1.0.0"
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-cloudfront-oac-aws.git?ref=v1.1.0"
 
   namespace = "eg"
   stage     = "test"
